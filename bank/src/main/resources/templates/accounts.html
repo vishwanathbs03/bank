@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head><title>All Accounts</title></head>
+<body>
+<h2>All Accounts</h2>
+<button id="loadBtn">Refresh</button>
+<table border="1" id="tbl" style="margin-top:10px;">
+    <thead>
+    <tr><th>ID</th><th>Name</th><th>Balance</th><th>Delete</th></tr>
+    </thead>
+    <tbody></tbody>
+</table>
+
+<script>
+    async function loadAccounts() {
+      const res = await fetch('/api/accounts');
+      const data = await res.json();
+      const tbody = document.querySelector('#tbl tbody');
+      tbody.innerHTML = '';
+      data.forEach(acc => {
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+          `<td>${acc.id}</td>
+           <td>${acc.accountHolderName}</td>
+           <td>${acc.balance}</td>
+           <td><button onclick="delAcc(${acc.id})">Delete</button></td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function delAcc(id) {
+      const res = await fetch(`/api/accounts/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        loadAccounts();
+      } else {
+        alert(await res.text());
+      }
+    }
+
+    document.getElementById('loadBtn').addEventListener('click', loadAccounts);
+    loadAccounts(); // auto-load on open
+</script>
+</body>
+</html>

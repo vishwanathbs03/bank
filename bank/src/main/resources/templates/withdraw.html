@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head><title>Withdraw</title></head>
+<body>
+<h2>Withdraw</h2>
+<form id="wdForm">
+    <label>Account ID:</label>
+    <input type="number" id="wdId" required>
+    <label>Amount:</label>
+    <input type="number" id="wdAmt" required>
+    <button type="submit">Withdraw</button>
+</form>
+<p id="result"></p>
+
+<script>
+    document.getElementById('wdForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('wdId').value;
+      const amount = parseFloat(document.getElementById('wdAmt').value);
+      const res = await fetch(`/api/accounts/${id}/withdraw`, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ amount })
+      });
+      const text = await res.text();
+      try {
+        const data = JSON.parse(text);
+        document.getElementById('result').textContent = `New Balance: ${data.balance}`;
+      } catch {
+        document.getElementById('result').textContent = text; // e.g., "Insufficient amount"
+      }
+    });
+</script>
+</body>
+</html>

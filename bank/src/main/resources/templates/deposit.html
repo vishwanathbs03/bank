@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head><title>Deposit</title></head>
+<body>
+<h2>Deposit</h2>
+<form id="depForm">
+    <label>Account ID:</label>
+    <input type="number" id="depId" required>
+    <label>Amount:</label>
+    <input type="number" id="depAmt" required>
+    <button type="submit">Deposit</button>
+</form>
+<p id="result"></p>
+
+<script>
+    document.getElementById('depForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('depId').value;
+      const amount = parseFloat(document.getElementById('depAmt').value);
+      const res = await fetch(`/api/accounts/${id}/deposit`, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ amount })
+      });
+      const text = await res.text();
+      try {
+        const data = JSON.parse(text);
+        document.getElementById('result').textContent = `New Balance: ${data.balance}`;
+      } catch {
+        document.getElementById('result').textContent = text;
+      }
+    });
+</script>
+</body>
+</html>

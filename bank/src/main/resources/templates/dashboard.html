@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>VBS Bank</title>
+    <!-- Optional: quick styling via Bootstrap -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <style>
+        body { padding: 30px; }
+        .card { margin-bottom: 16px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+        pre { background: #f8f9fa; padding: 10px; border: 1px solid #ddd; }
+    </style>
+</head>
+<body>
+<h2 class="mb-3">Simple Banking Dashboard</h2>
+
+<!-- Navigation shortcuts -->
+<div class="mb-3">
+    <a href="/" class="btn btn-outline-secondary btn-sm">Home</a>
+    <a href="/dashboard" class="btn btn-primary btn-sm">Dashboard</a>
+</div>
+
+<div class="grid">
+
+    <!-- Create Account -->
+    <div class="card">
+        <div class="card-body">
+            <h5 class="card-title">Create Account</h5>
+            <form id="createForm" class="row g-2">
+                <div class="col-12">
+                    <label class="form-label">Account Holder Name</label>
+                    <input type="text" id="name" class="form-control" required>
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Initial Balance</label>
+                    <input type="number" id="balance" class="form-control" required>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-success">Create</button>
+                </div>
+            </form>
+            <p id="createRes" class="mt-2"></p>
+        </div>
+    </div>
+
+    <!-- Get Account By ID -->
+    <div class="card">
+        <div class="card-body">
+            <h5 class="card-title">Get Account By ID</h5>
+            <form id="getForm" class="row g-2">
+                <div class="col-12">
+                    <label class="form-label">Account ID</label>
+                    <input type="number" id="getId" class="form-control" required>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-primary">Fetch</button>
+                </div>
+            </form>
+            <pre id="getRes" class="mt-2"></pre>
+        </div>
+    </div>
+
+    <!-- Deposit -->
+    <div class="card">
+        <div class="card-body">
+            <h5 class="card-title">Deposit</h5>
+            <form id="depForm" class="row g-2">
+                <div class="col-12">
+                    <label class="form-label">Account ID</label>
+                    <input type="number" id="depId" class="form-control" required>
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Amount</label>
+                    <input type="number" id="depAmt" class="form-control" required>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-warning">Deposit</button>
+                </div>
+            </form>
+            <p id="depRes" class="mt-2"></p>
+        </div>
+    </div>
+
+    <!-- Withdraw -->
+    <div class="card">
+        <div class="card-body">
+            <h5 class="card-title">Withdraw</h5>
+            <form id="wdForm" class="row g-2">
+                <div class="col-12">
+                    <label class="form-label">Account ID</label>
+                    <input type="number" id="wdId" class="form-control" required>
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Amount</label>
+                    <input type="number" id="wdAmt" class="form-control" required>
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-danger">Withdraw</button>
+                </div>
+            </form>
+            <p id="wdRes" class="mt-2"></p>
+        </div>
+    </div>
+
+    <!-- Get All + Delete -->
+    <div class="card">
+        <div class="card-body">
+            <h5 class="card-title">All Accounts</h5>
+            <button id="loadBtn" class="btn btn-outline-primary btn-sm">Refresh</button>
+            <div class="table-responsive mt-2">
+                <table class="table table-bordered table-sm" id="tbl">
+                    <thead class="table-light">
+                    <tr><th>ID</th><th>Name</th><th>Balance</th><th>Delete</th></tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // Helper: safe parse or return text
+    async function parseResponse(res) {
+      const text = await res.text();
+      try { return JSON.parse(text); } catch { return text; }
+    }
+
+    // Create Account
+    document.getElementById('createForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        accountHolderName: document.getElementById('name').value,
+        balance: parseFloat(document.getElementById('balance').value)
+      };
+      const res = await fetch('/api/accounts', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      });
+      const data = await parseResponse(res);
+      document.getElementById('createRes').textContent =
+        typeof data === 'string'
+          ? data
+          : `Created: ID ${data.id}, ${data.accountHolderName}, Balance ${data.balance}`;
+      // Optional: refresh list
+      loadAccounts();
+    });
+
+    // Get by ID
+    document.getElementById('getForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('getId').value;
+      const res = await fetch(`/api/accounts/${id}`);
+      const data = await parseResponse(res);
+      document.getElementById('getRes').textContent =
+        typeof data === 'string' ? data : JSON.stringify(data, null, 2);
+    });
+
+    // Deposit
+    document.getElementById('depForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('depId').value;
+      const amount = parseFloat(document.getElementById('depAmt').value);
+      const res = await fetch(`/api/accounts/${id}/deposit`, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ amount })
+      });
+      const data = await parseResponse(res);
+      document.getElementById('depRes').textContent =
+        typeof data === 'string' ? data : `New Balance: ${data.balance}`;
+      loadAccounts();
+    });
+
+    // Withdraw
+    document.getElementById('wdForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('wdId').value;
+      const amount = parseFloat(document.getElementById('wdAmt').value);
+      const res = await fetch(`/api/accounts/${id}/withdraw`, {
+        method: 'PUT',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ amount })
+      });
+      const data = await parseResponse(res);
+      document.getElementById('wdRes').textContent =
+        typeof data === 'string' ? data : `New Balance: ${data.balance}`;
+      loadAccounts();
+    });
+
+    // List + Delete
+    async function loadAccounts() {
+      const res = await fetch('/api/accounts');
+      const data = await res.json();
+      const tbody = document.querySelector('#tbl tbody');
+      tbody.innerHTML = '';
+      data.forEach(acc => {
+        const tr = document.createElement('tr');
+        tr.innerHTML =
+          `<td>${acc.id}</td>
+           <td>${acc.accountHolderName}</td>
+           <td>${acc.balance}</td>
+           <td><button class="btn btn-sm btn-outline-danger" onclick="delAcc(${acc.id})">Delete</button></td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function delAcc(id) {
+      const res = await fetch(`/api/accounts/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        loadAccounts();
+      } else {
+        alert(await res.text());
+      }
+    }
+
+    // Auto-load on page open
+    document.getElementById('loadBtn').addEventListener('click', loadAccounts);
+    loadAccounts();
+</script>
+</body>
+</html>
